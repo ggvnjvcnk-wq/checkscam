@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quy Bảo Hiểm CS - Hệ Thống Quản Lý</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap');
+
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --bg-main: #f3f4f6;
+            --bg-card: #ffffff;
+            --text-main: #111827;
+            --text-sub: #6b7280;
+            --border: #e5e7eb;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto', sans-serif; background: var(--bg-main); color: var(--text-main); overflow-x: hidden; }
+
+        /* AUTH SCREEN */
+        #authScreen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            display: flex; align-items: center; justify-content: center; z-index: 9999;
+        }
+        .auth-box { background: white; padding: 30px; border-radius: 16px; width: 90%; max-width: 400px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
+        .auth-box h2 { text-align: center; color: var(--primary); margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 14px; }
+        .form-control { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+        .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .switch-auth { text-align: center; margin-top: 15px; font-size: 14px; color: var(--text-sub); }
+        .switch-auth a { color: var(--primary); text-decoration: none; font-weight: 600; cursor: pointer; }
+
+        /* MAIN APP LAYOUT */
+        #appScreen { display: none; padding-bottom: 80px; }
+        
+        /* HEADER */
+        .app-header {
+            background: white; padding: 15px 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between;
+        }
+        .app-header h3 { font-size: 18px; color: var(--primary); }
+        .header-actions i { font-size: 20px; margin-left: 15px; color: var(--text-main); cursor: pointer; }
+
+        /* VIEWS */
+        .view { display: none; padding: 20px; }
+        .view.active { display: block; }
+
+        /* DEPOSIT CARD UI (Clone từ ảnh mô tả) */
+        .deposit-card {
+            background: white; border-radius: 16px; padding: 30px 20px; text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid var(--border);
+        }
+        .deposit-avatar {
+            width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
+            border: 4px solid var(--primary); margin-bottom: 15px; background: #f3f4f6;
+            display: flex; align-items: center; justify-content: center; margin-left: auto; margin-right: auto;
+            overflow: hidden;
+        }
+        .deposit-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .deposit-name { font-size: 20px; font-weight: 700; margin-bottom: 5px; color: var(--text-main); }
+        .deposit-amount { font-size: 24px; font-weight: 900; color: var(--danger); margin-bottom: 20px; }
+        .deposit-links { display: flex; justify-content: center; gap: 10px; }
+        .deposit-link-btn {
+            padding: 10px 20px; border-radius: 8px; color: white; text-decoration: none;
+            font-weight: 600; display: inline-flex; align-items: center; gap: 8px; font-size: 14px;
+        }
+        .btn-fb { background: #1877F2; }
+        .btn-tg { background: #0088cc; }
+        .btn-zalo { background: #0068ff; }
+
+        /* UPLOAD ZONE */
+        .upload-zone {
+            border: 2px dashed var(--border); border-radius: 12px; padding: 30px; text-align: center;
+            margin-bottom: 20px; background: #f9fafb; cursor: pointer; transition: 0.3s;
+        }
+        .upload-zone:hover { border-color: var(--primary); background: #eff6ff; }
+        .upload-zone i { font-size: 30px; color: var(--text-sub); margin-bottom: 10px; }
+        .upload-zone p { color: var(--text-sub); font-size: 14px; }
+        .file-info { font-size: 12px; color: var(--success); margin-top: 10px; font-weight: 600; }
+
+        /* MARKET LIST */
+        .market-card {
+            background: white; border-radius: 12px; overflow: hidden; margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex;
+        }
+        .market-img { width: 100px; height: 100px; background: #f3f4f6; flex-shrink: 0; }
+        .market-img img { width: 100%; height: 100%; object-fit: cover; }
+        .market-info { padding: 15px; flex-grow: 1; }
+        .market-title { font-weight: 700; margin-bottom: 5px; }
+        .market-price { color: var(--danger); font-weight: 700; }
+        .market-desc { font-size: 13px; color: var(--text-sub); margin-top: 5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+        /* ADMIN LIST */
+        .admin-item {
+            background: white; padding: 15px; border-radius: 10px; margin-bottom: 10px;
+            display: flex; align-items: center; border: 1px solid var(--border);
+        }
+        .admin-rank { font-weight: 900; color: var(--text-sub); width: 30px; text-align: center; margin-right: 15px; }
+        .admin-avatar { width: 40px; height: 40px; border-radius: 50%; background: #e5e7eb; margin-right: 15px; overflow: hidden; }
+        .admin-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .admin-name { font-weight: 600; }
+
+        /* BOTTOM NAV */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: white;
+            border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+            padding: 10px 0 15px; z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+        .nav-item { text-align: center; cursor: pointer; color: var(--text-sub); transition: 0.2s; flex: 1; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 5px; }
+        .nav-item span { font-size: 11px; font-weight: 600; }
+
+        .hidden { display: none !important; }
+        .text-danger { color: var(--danger); }
+    </style>
+</head>
+<body>
+
+    <!-- MÀN HÌNH XÁC THỰC -->
+    <div id="authScreen">
+        <div class="auth-box">
+            <!-- FORM ĐĂNG NHẬP -->
+            <form id="loginForm">
+                <h2><i class="fas fa-shield-halved"></i> QUY BẢO HIỂM CS</h2>
+                <div class="form-group">
+                    <label>Tên đăng nhập</label>
+                    <input type="text" class="form-control" id="loginUser" required>
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu</label>
+                    <input type="password" class="form-control" id="loginPass" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Đăng Nhập</button>
+                <div class="switch-auth">Chưa có tài khoản? <a onclick="toggleAuth()">Đăng ký ngay</a></div>
+            </form>
+
+            <!-- FORM ĐĂNG KÝ -->
+            <form id="registerForm" class="hidden">
+                <h2>Đăng Ký Tài Khoản</h2>
+                <div class="form-group">
+                    <label>Tên đăng nhập</label>
+                    <input type="text" class="form-control" id="regUser" required>
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu</label>
+                    <input type="password" class="form-control" id="regPass" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Tạo Tài Khoản</button>
+                <div class="switch-auth">Đã có tài khoản? <a onclick="toggleAuth()">Đăng nhập</a></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- GIAO DIỆN ỨNG DỤNG CHÍNH -->
+    <div id="appScreen">
+        <header class="app-header">
+            <h3><i class="fas fa-shield-halved"></i> QUY BAO HIỂM CS</h3>
+            <div class="header-actions">
+                <i class="fas fa-bell"></i>
+                <i class="fas fa-right-from-bracket" onclick="logout()"></i>
+            </div>
+        </header>
+
+        <!-- VIEW 1: TRANG CHỦ (ĐẶT CỌC) -->
+        <div id="view-home" class="view active">
+            <h4 style="margin-bottom: 15px;">Tạo Thông Tin Đặt Cọc</h4>
+            
+            <div class="upload-zone" onclick="document.getElementById('fileTxt').click()">
+                <i class="fas fa-file-lines"></i>
+                <p>Chọn file .txt thông tin</p>
+                <div id="txtInfo" class="file-info"></div>
+                <input type="file" id="fileTxt" accept=".txt" style="display: none;" onchange="handleTxtUpload(this)">
+            </div>
+
+            <div class="upload-zone" onclick="document.getElementById('fileImg').click()">
+                <i class="fas fa-image"></i>
+                <p>Chọn ảnh đại diện (.png, .jpg)</p>
+                <div id="imgInfo" class="file-info"></div>
+                <input type="file" id="fileImg" accept="image/*" style="display: none;" onchange="handleImgUpload(this)">
+            </div>
+
+            <button class="btn btn-primary" onclick="generateDepositCard()" style="margin-bottom: 30px;">
+                <i class="fas fa-plus-circle"></i> Tạo Biểu Mẫu Đặt Cọc
+            </button>
+
+            <hr style="border: 0; border-top: 1px solid #ddd; margin: 30px 0;">
+            <h4 style="margin-bottom: 15px;">Danh Sách Đặt Cọc</h4>
+            <div id="depositList"></div>
+        </div>
+
+        <!-- VIEW 2: KHU MUA BÁN -->
+        <div id="view-market" class="view">
+            <h4 style="margin-bottom: 15px;">Đăng Bán Acc Game</h4>
+            <div class="form-group">
+                <label>Tên tài khoản / Game</label>
+                <input type="text" class="form-control" id="gameName" placeholder="VD: Acc Liên Quân Rank Thách Đấu">
+            </div>
+            <div class="form-group">
+                <label>Giá bán</label>
+                <input type="text" class="form-control" id="gamePrice" placeholder="VD: 500,000đ">
+            </div>
+            <div class="form-group">
+                <label>Mô tả ngắn</label>
+                <textarea class="form-control" id="gameDesc" rows="3" placeholder="Thông tin chi tiết acc..."></textarea>
+            </div>
+            <div class="upload-zone" onclick="document.getElementById('gameImg').click()" style="padding: 15px;">
+                <i class="fas fa-camera"></i>
+                <p>Thêm ảnh minh họa</p>
+                <input type="file" id="gameImg" accept="image/*" style="display: none;" onchange="previewGameImg(this)">
+            </div>
+            <button class="btn btn-primary" onclick="postGameAccount()">Đăng Bài Bán</button>
+
+            <hr style="border: 0; border-top: 1px solid #ddd; margin: 30px 0;">
+            <h4 style="margin-bottom: 15px;">Acc Đang Bán</h4>
+            <div id="marketList"></div>
+        </div>
+
+        <!-- VIEW 3: TỐ CÁO LỪA ĐẢO -->
+        <div id="view-report" class="view">
+            <h4>Tố Cáo Lừa Đảo</h4>
+            <div class="form-group" style="margin-top: 15px;">
+                <label>Link Facebook/Tiktok/Zalo kẻ lừa đảo</label>
+                <input type="text" class="form-control" id="scamLink" placeholder="Dán link vào đây...">
+            </div>
+            <div class="form-group">
+                <label>Nội dung tố cáo</label>
+                <textarea class="form-control" id="scamContent" rows="4" placeholder="Mô tả chi tiết hành vi lừa đảo..."></textarea>
+            </div>
+            <button class="btn btn-primary" style="background: var(--danger);">Gửi Tố Cáo</button>
+        </div>
+
+        <!-- VIEW 4: DS ADMIN CS -->
+        <div id="view-admins" class="view">
+            <div style="margin-bottom: 15px; position: relative;">
+                <input type="text" class="form-control" placeholder="Tìm admin theo tên..." id="searchAdmin" oninput="filterAdmins()">
+                <i class="fas fa-search" style="position: absolute; right: 15px; top: 15px; color: var(--text-sub);"></i>
+            </div>
+            <div id="adminListContainer"></div>
+        </div>
+
+        <!-- VIEW 5: BOT CHECK -->
+        <div id="view-bot" class="view" style="text-align: center; padding-top: 50px;">
+            <i class="fas fa-robot" style="font-size: 60px; color: var(--border); margin-bottom: 20px;"></i>
+            <h4>Hệ Thống Bot Check</h4>
+            <p style="color: var(--text-sub);">Tính năng đang được bảo trì để nâng cấp.</p>
+        </div>
+
+        <!-- BOTTOM NAVIGATION -->
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="switchView('home')">
+                <i class="fas fa-home"></i>
+                <span>Trang Chủ</span>
+            </div>
+            <div class="nav-item" onclick="switchView('market')">
+                <i class="fas fa-store"></i>
+                <span>Khu Mua Bán</span>
+            </div>
+            <div class="nav-item" onclick="switchView('report')">
+                <i class="fas fa-triangle-exclamation"></i>
+                <span>Tố Cáo</span>
+            </div>
+            <div class="nav-item" onclick="switchView('admins')">
+                <i class="fas fa-users-gear"></i>
+                <span>DS Admin</span>
+            </div>
+            <div class="nav-item" onclick="switchView('bot')">
+                <i class="fas fa-robot"></i>
+                <span>BOT Check</span>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- BIẾN TOÀN CỤC ---
+    let currentUser = null;
+    let tempTxtData = null;
+    let tempImgData = null;
+    let tempGameImg = null;
+
+    // --- XỬ LÝ XÁC THỰC ---
+    function toggleAuth() {
+        document.getElementById('loginForm').classList.toggle('hidden');
+        document.getElementById('registerForm').classList.toggle('hidden');
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const user = document.getElementById('loginUser').value;
+        const pass = document.getElementById('loginPass').value;
+        const users = JSON.parse(localStorage.getItem('qbh_users') || '[]');
+        const found = users.find(u => u.user === user && u.pass === pass);
+        if (found) {
+            currentUser = found;
+            localStorage.setItem('qbh_current', JSON.stringify(found));
+            initApp();
+        } else {
+            alert('Sai thông tin đăng nhập');
+        }
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const user = document.getElementById('regUser').value;
+        const pass = document.getElementById('regPass').value;
+        let users = JSON.parse(localStorage.getItem('qbh_users') || '[]');
+        if (users.find(u => u.user === user)) {
+            alert('Tên đăng nhập đã tồn tại');
+            return;
+        }
+        users.push({ user, pass });
+        localStorage.setItem('qbh_users', JSON.stringify(users));
+        alert('Đăng ký thành công');
+        toggleAuth();
+    });
+
+    function logout() {
+        localStorage.removeItem('qbh_current');
+        location.reload();
+    }
+
+    function initApp() {
+        document.getElementById('authScreen').style.display = 'none';
+        document.getElementById('appScreen').style.display = 'block';
+        loadDeposits();
+        loadMarketItems();
+        loadAdmins();
+    }
+
+    // --- CHUYỂN ĐỔI VIEW ---
+    function switchView(viewName) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById(`view-${viewName}`).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    // --- LOGIC ĐẶT CỌC (DOC FILE TXT & ANH) ---
+    function handleTxtUpload(input) {
+        const file = input.files[0];
+        if (!file) return;
+        document.getElementById('txtInfo').innerText = `Đã chọn: ${file.name}`;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            // Phân tách dòng: Dòng 1 Tên, Dòng 2 Số tiền, Dòng 3&4 Link
+            const lines = e.target.result.split('\n').map(l => l.trim()).filter(l => l);
+            tempTxtData = {
+                name: lines[0] || "Khách hàng",
+                amount: lines[1] || "0đ",
+                links: lines.slice(2, 4) // Lấy tối đa 2 link
+            };
+        };
+        reader.readAsText(file);
+    }
+
+    function handleImgUpload(input) {
+        const file = input.files[0];
+        if (!file) return;
+        document.getElementById('imgInfo').innerText = `Đã chọn: ${file.name}`;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            tempImgData = e.target.result; // Base64 Image
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function generateDepositCard() {
+        if (!tempTxtData) {
+            alert('Vui lòng chọn file .txt thông tin trước.');
+            return;
+        }
+
+        let deposits = JSON.parse(localStorage.getItem('qbh_deposits') || '[]');
+        
+        // Tạo mã HTML cho các nút liên hệ dựa trên link
+        let linksHtml = '';
+        tempTxtData.links.forEach(link => {
+            if (link.toLowerCase().includes('facebook.com') || link.toLowerCase().includes('fb.com')) {
+                linksHtml += `<a href="${link}" target="_blank" class="deposit-link-btn btn-fb"><i class="fab fa-facebook-f"></i> Check Mess</a>`;
+            } else if (link.toLowerCase().includes('t.me') || link.toLowerCase().includes('telegram')) {
+                linksHtml += `<a href="${link}" target="_blank" class="deposit-link-btn btn-tg"><i class="fab fa-telegram-plane"></i> Check Tele</a>`;
+            } else if (link.toLowerCase().includes('zalo')) {
+                linksHtml += `<a href="${link}" target="_blank" class="deposit-link-btn btn-zalo"><i class="fas fa-comment"></i> Check Zalo</a>`;
+            }
+        });
+
+        const newDeposit = {
+            id: Date.now(),
+            name: tempTxtData.name,
+            amount: tempTxtData.amount,
+            linksHtml: linksHtml,
+            img: tempImgData || null
+        };
+
+        deposits.unshift(newDeposit);
+        localStorage.setItem('qbh_deposits', JSON.stringify(deposits));
+        
+        // Reset biến tạm và input
+        tempTxtData = null;
+        tempImgData = null;
+        document.getElementById('fileTxt').value = '';
+        document.getElementById('fileImg').value = '';
+        document.getElementById('txtInfo').innerText = '';
+        document.getElementById('imgInfo').innerText = '';
+
+        loadDeposits();
+    }
+
+    function loadDeposits() {
+        const deposits = JSON.parse(localStorage.getItem('qbh_deposits') || '[]');
+        const container = document.getElementById('depositList');
+        
+        if (deposits.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color: var(--text-sub);">Chưa có thông tin đặt cọc nào.</p>';
+            return;
+        }
+
+        container.innerHTML = deposits.map(d => `
+            <div class="deposit-card">
+                <div class="deposit-avatar">
+                    ${d.img ? `<img src="${d.img}" alt="Avatar">` : '<i class="fas fa-user" style="font-size: 40px; color: #ccc;"></i>'}
+                </div>
+                <div class="deposit-name">${d.name}</div>
+                <div class="deposit-amount">${d.amount}</div>
+                <div class="deposit-links">
+                    ${d.linksHtml}
+                </div>
+                <button onclick="deleteDeposit(${d.id})" style="margin-top: 15px; background: none; border: none; color: var(--danger); cursor: pointer; font-size: 13px;">
+                    <i class="fas fa-trash"></i> Xóa
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function deleteDeposit(id) {
+        if(!confirm('Xác nhận xóa?')) return;
+        let deposits = JSON.parse(localStorage.getItem('qbh_deposits') || '[]');
+        deposits = deposits.filter(d => d.id !== id);
+        localStorage.setItem('qbh_deposits', JSON.stringify(deposits));
+        loadDeposits();
+    }
+
+    // --- LOGIC MUA BÁN ACC GAME ---
+    function previewGameImg(input) {
+        if (input.files && input.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function(e) { tempGameImg = e.target.result; };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function postGameAccount() {
+        const name = document.getElementById('gameName').value;
+        const price = document.getElementById('gamePrice').value;
+        const desc = document.getElementById('gameDesc').value;
+        
+        if (!name || !price) { alert('Vui lòng nhập tên và giá'); return; }
+
+        let items = JSON.parse(localStorage.getItem('qbh_market') || '[]');
+        items.unshift({ id: Date.now(), name, price, desc, img: tempGameImg, seller: currentUser.user });
+        localStorage.setItem('qbh_market', JSON.stringify(items));
+
+        document.getElementById('gameName').value = '';
+        document.getElementById('gamePrice').value = '';
+        document.getElementById('gameDesc').value = '';
+        document.getElementById('gameImg').value = '';
+        tempGameImg = null;
+        
+        loadMarketItems();
+    }
+
+    function loadMarketItems() {
+        const items = JSON.parse(localStorage.getItem('qbh_market') || '[]');
+        const container = document.getElementById('marketList');
+        if (items.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color: var(--text-sub);">Chưa có bài đăng nào.</p>';
+            return;
+        }
+        container.innerHTML = items.map(i => `
+            <div class="market-card">
+                <div class="market-img">
+                    ${i.img ? `<img src="${i.img}">` : '<div style="display:flex;height:100%;align-items:center;justify-content:center;color:#ccc;"><i class="fas fa-image fa-2x"></i></div>'}
+                </div>
+                <div class="market-info">
+                    <div class="market-title">${i.name}</div>
+                    <div class="market-price">${i.price}</div>
+                    <div class="market-desc">${i.desc || 'Không có mô tả'}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // --- LOGIC DANH SÁCH ADMIN ---
+    const mockAdmins = [
+        "Nguyễn Hoàng Dương", "Tổng Hoàng Phương Dương", "Trần Văn A", "Lê Thị B",
+        "Phạm Văn C", "Hoàng Đức D", "Ngô Quang E", "Đặng Thị F",
+        "Bùi Văn G", "Vũ Thị H", "Trịnh Hoàng I", "Lý Văn K"
+    ];
+
+    function loadAdmins() {
+        const container = document.getElementById('adminListContainer');
+        container.innerHTML = mockAdmins.map((name, index) => `
+            <div class="admin-item" data-name="${name.toLowerCase()}">
+                <div class="admin-rank">${index + 1}</div>
+                <div class="admin-avatar"><i class="fas fa-user-secret" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#e5e7eb;color:#9ca3af;"></i></div>
+                <div class="admin-name">${name}</div>
+            </div>
+        `).join('');
+    }
+
+    function filterAdmins() {
+        const query = document.getElementById('searchAdmin').value.toLowerCase();
+        document.querySelectorAll('.admin-item').forEach(item => {
+            item.style.display = item.getAttribute('data-name').includes(query) ? 'flex' : 'none';
+        });
+    }
+
+    // --- KHỞI TẠO ỨNG DỤNG ---
+    window.onload = function() {
+        const savedUser = localStorage.getItem('qbh_current');
+        if (savedUser) {
+            currentUser = JSON.parse(savedUser);
+            initApp();
+        }
+    };
+</script>
+</body>
+</html>
